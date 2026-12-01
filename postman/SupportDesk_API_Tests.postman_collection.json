@@ -34,6 +34,25 @@
           "    const secret = pm.environment.get(key);",
           "    if (typeof secret === 'string' && secret.length > 0) pm.expect(text).not.to.include(secret);",
           "  });",
+          "});",
+          "pm.test('response time is below 10 seconds', () => {",
+          "  pm.expect(pm.response.responseTime).to.be.below(10000);",
+          "});",
+          "pm.test('response content type is JSON', () => {",
+          "  pm.expect(pm.response.headers.get('Content-Type')).to.match(/application\\/json/i);",
+          "});",
+          "pm.test('response envelope types match the HTTP status', () => {",
+          "  const body = pm.response.json();",
+          "  pm.expect(body.data === null || Array.isArray(body.data) || typeof body.data === 'object').to.eql(true);",
+          "  if (pm.response.code >= 400) {",
+          "    pm.expect(body.data).to.eql(null);",
+          "    pm.expect(body.error).to.be.an('object');",
+          "    pm.expect(body.error.message).to.be.a('string').and.not.empty;",
+          "    pm.expect(body.meta).to.eql(null);",
+          "  } else {",
+          "    pm.expect(body.error).to.eql(null);",
+          "    pm.expect(body.meta === null || typeof body.meta === 'object').to.eql(true);",
+          "  }",
           "});"
         ]
       }
@@ -65,6 +84,7 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.error).to.eql(null);",
                   "  pm.expect(body.data.role).to.eql('customer');",
+                  "  pm.expect(body.data.name).to.eql('Aarav Sharma');",
                   "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
                   "  pm.expect(body.data).not.to.have.property('password');",
                   "  pm.expect(body.data).not.to.have.property('passwordHash');",
@@ -82,7 +102,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"QA Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/auth/register"
@@ -114,7 +134,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"QA Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "raw": "{\n  \"name\": \"Aarav Sharma\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/auth/register"
@@ -247,6 +267,7 @@
                   "  const body = pm.response.json();",
                   "  pm.expect(body.error).to.eql(null);",
                   "  pm.expect(body.data.role).to.eql('customer');",
+                  "  pm.expect(body.data.name).to.eql('Priya Deshmukh');",
                   "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
                   "});",
                   "if (pm.response.code === 201) pm.environment.set('otherCustomerId', pm.response.json().data.id);"
@@ -262,7 +283,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"QA Other Customer\",\n  \"email\": \"{{otherCustomerEmail}}\",\n  \"password\": \"{{otherCustomerPassword}}\"\n}",
+              "raw": "{\n  \"name\": \"Priya Deshmukh\",\n  \"email\": \"{{otherCustomerEmail}}\",\n  \"password\": \"{{otherCustomerPassword}}\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": "{{baseUrl}}/auth/register"

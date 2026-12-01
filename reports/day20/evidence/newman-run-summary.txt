@@ -1,0 +1,28 @@
+SupportDesk Day 20 Newman execution summary
+Date: 2026-12-01
+Branch: feature/day-20-postman-automation
+
+Execution
+- Newman version: 6.2.3
+- Collection: SupportDesk_API_Tests
+- Environment target: isolated local API at 127.0.0.1:3001
+- Database: supportdesk_day20_test at 127.0.0.1:5433
+- Iterations: 1
+- Requests: 46 executed, 0 failed
+- Test scripts: 92 executed, 0 failed
+- Assertions: 276 passed, 0 failed
+- Skipped tests: 0
+- Execution errors: 0
+- Duration: 9.8 seconds
+
+Authentication
+- Customer registrations and logins succeeded for Aarav Sharma and Priya Deshmukh.
+- Helper-managed agent login succeeded.
+- Runtime tokens and generated identifiers were exported to a private environment file outside the repository.
+
+Report and security
+- HTML report: reports/day20/newman-report.html
+- Reporter omitted request/response bodies, headers, and sensitive environment variables.
+- Report HTML structure verified.
+- Report scan found no exact private credential values or JWT-shaped token.
+- No passwords or tokens are included in this summary.

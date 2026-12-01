@@ -1,0 +1,43 @@
+name: SupportDesk_API_Tests_Sanitized
+values:
+  - key: baseUrl
+    value: 'http://127.0.0.1:3001'
+  - key: customerEmail
+    value: ''
+  - key: customerPassword
+    secret: true
+  - key: customerToken
+    secret: true
+  - key: customerId
+    value: ''
+  - key: otherCustomerEmail
+    value: ''
+  - key: otherCustomerPassword
+    secret: true
+  - key: otherCustomerToken
+    secret: true
+  - key: otherCustomerId
+    value: ''
+  - key: otherTicketId
+    value: ''
+  - key: customerTicketId
+    value: ''
+  - key: agentEmail
+    value: ''
+  - key: agentPassword
+    secret: true
+  - key: agentToken
+    secret: true
+  - key: agentId
+    value: ''
+  - key: wrongPassword
+    secret: true
+  - key: invalidToken
+    secret: true
+  - key: missingTicketId
+    value: ''
+  - key: commentId
+    value: ''
+  - key: internalCommentId
+    value: ''
+color: 76
