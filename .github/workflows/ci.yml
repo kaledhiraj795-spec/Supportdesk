@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - feature/day-21-github-actions-ci
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Generate Prisma Client
+        run: npm exec -- prisma generate
+        working-directory: apps/api
+
+      - name: Typecheck application
+        run: npm run typecheck
+        working-directory: apps/api
+
+      - name: Typecheck tests
+        run: npm run typecheck:test
+        working-directory: apps/api
+
+      - name: Build API
+        run: npm run build
+        working-directory: apps/api
+
+  web:
+    name: Web typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: apps/web
+
+      - name: Typecheck web
+        run: npm run typecheck
+        working-directory: apps/web
+
+      - name: Build web
+        run: npm run build
+        working-directory: apps/web
+
+  ticket-cli:
+    name: Ticket CLI typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+          cache: npm
+          cache-dependency-path: tools/ticket-cli/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: tools/ticket-cli
+
+      - name: Typecheck CLI
+        run: npm run typecheck
+        working-directory: tools/ticket-cli
+
+      - name: Build CLI
+        run: npm run build
+        working-directory: tools/ticket-cli
