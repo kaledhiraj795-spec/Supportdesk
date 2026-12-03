@@ -1,0 +1,15 @@
+node_modules
+dist
+coverage
+generated
+tests
+.env
+.env.*
+!.env.example
+.agents
+.claude
+.windsurf
+skills-lock.json
+*.md
+Dockerfile
+.dockerignore
