@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Aarav Sharma",
+      "email": "{{customerEmail}}",
+      "password": "{{customerPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('duplicate email returns 409 safely', () => {
+        pm.response.to.have.status(409);
+        const body = pm.response.json();
+        pm.expect(body.data).to.eql(null);
+        pm.expect(body.error.message).to.match(/already exists/i);
+      });
+    language: text/javascript
+order: 2000
