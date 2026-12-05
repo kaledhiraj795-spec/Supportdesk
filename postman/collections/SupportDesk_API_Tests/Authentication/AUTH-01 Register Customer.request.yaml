@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Aarav Sharma",
+      "email": "{{customerEmail}}",
+      "password": "{{customerPassword}}"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.environment.set('customerEmail', 'qa.customer.' + Date.now() + '@example.test');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('registration creates a customer', () => {
+        pm.response.to.have.status(201);
+        const body = pm.response.json();
+        pm.expect(body.error).to.eql(null);
+        pm.expect(body.data.role).to.eql('customer');
+        pm.expect(body.data.name).to.eql('Aarav Sharma');
+        pm.expect(body.data.id).to.be.a('string').and.not.empty;
+        pm.expect(body.data).not.to.have.property('password');
+        pm.expect(body.data).not.to.have.property('passwordHash');
+      });
+      if (pm.response.code === 201) pm.environment.set('customerId', pm.response.json().data.id);
+    language: text/javascript
+order: 1000
