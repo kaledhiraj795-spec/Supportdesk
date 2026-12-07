@@ -14,4 +14,4 @@ COPY --chown=node:node src ./src
 RUN npx prisma generate
 
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]
