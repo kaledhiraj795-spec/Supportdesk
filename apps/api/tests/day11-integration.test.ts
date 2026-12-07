@@ -6,11 +6,6 @@ import type { Application } from "express";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const apiEnvPath = resolve(process.cwd(), ".env");
-const envLines = readFileSync(apiEnvPath, "utf8").split(/\r?\n/);
-const databaseUrlLine = envLines.find((line) => line.startsWith("DATABASE_URL="));
-if (!databaseUrlLine) throw new Error("DATABASE_URL is required for integration tests");
-process.env.DATABASE_URL = databaseUrlLine.slice("DATABASE_URL=".length).replace(/\/supportdesk([/?]|$)/, "/supportdesk_test$1");
 process.env.NODE_ENV = "test";
 
 let app: Application;
@@ -24,6 +19,12 @@ const integrationEnabled = process.env.RUN_INTEGRATION_TESTS === "1";
 
 beforeAll(async () => {
   if (!integrationEnabled) return;
+
+  const apiEnvPath = resolve(process.cwd(), ".env");
+  const envLines = readFileSync(apiEnvPath, "utf8").split(/\r?\n/);
+  const databaseUrlLine = envLines.find((line) => line.startsWith("DATABASE_URL="));
+  if (!databaseUrlLine) throw new Error("DATABASE_URL is required for integration tests");
+  process.env.DATABASE_URL = databaseUrlLine.slice("DATABASE_URL=".length).replace(/\/supportdesk([/?]|$)/, "/supportdesk_test$1");
 
   const appModule = await import("../src/app.js");
   app = (appModule as unknown as { default: Application }).default;
