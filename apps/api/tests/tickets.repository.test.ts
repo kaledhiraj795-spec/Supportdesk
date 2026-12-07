@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findAllTickets,
   findTicketById,
+  findTicketsPage,
   updateTicket
 } from "../src/repositories/tickets.repository";
+import { parseTicketQuery } from "../src/validators/tickets.query";
 
 const prismaMocks = vi.hoisted(() => ({
   ticket: {
@@ -53,6 +55,22 @@ describe("ticket repository ownership filters", () => {
 
     expect(prismaMocks.ticket.findFirst).toHaveBeenCalledWith({
       where: { id: ticketId, creatorId: customer.id }
+    });
+  });
+
+  it("filters repeated statuses with an inclusion query", async () => {
+    prismaMocks.ticket.findMany.mockResolvedValue([]);
+
+    await findTicketsPage(
+      parseTicketQuery({ status: ["resolved", "closed"] }).data!,
+      { id: "agent-id", role: "agent" }
+    );
+
+    expect(prismaMocks.ticket.findMany).toHaveBeenCalledWith({
+      where: { status: { in: ["resolved", "closed"] } },
+      orderBy: { createdAt: "desc" },
+      skip: 0,
+      take: 20
     });
   });
 

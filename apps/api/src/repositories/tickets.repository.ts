@@ -12,7 +12,9 @@ const prisma = new PrismaClient({ adapter });
 
 const buildTicketWhere = (query: TicketQuery, identity: AuthIdentity) => ({
   ...(identity.role === "customer" ? { creatorId: identity.id } : {}),
-  ...(query.status ? { status: query.status } : {}),
+  ...(query.status
+    ? { status: Array.isArray(query.status) ? { in: query.status } : query.status }
+    : {}),
   ...(query.priority ? { priority: query.priority } : {}),
   ...(query.assigneeId ? { assigneeId: query.assigneeId } : {}),
   ...(query.search

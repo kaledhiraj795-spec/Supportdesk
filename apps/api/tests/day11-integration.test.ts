@@ -20,8 +20,11 @@ let agentToken: string;
 let customerId: string;
 let otherCustomerId: string;
 let agentId: string;
+const integrationEnabled = process.env.RUN_INTEGRATION_TESTS === "1";
 
 beforeAll(async () => {
+  if (!integrationEnabled) return;
+
   const appModule = await import("../src/app.js");
   app = (appModule as unknown as { default: Application }).default;
   const module = await import("../generated/prisma/client.js");
@@ -74,13 +77,16 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (!integrationEnabled) return;
+  if (!prisma) return;
+
   await prisma.comment.deleteMany();
   await prisma.ticket.deleteMany();
   await prisma.user.deleteMany();
   await prisma.$disconnect();
 });
 
-describe("Day 11 isolated database integration", () => {
+describe.skipIf(!integrationEnabled)("Day 11 isolated database integration", () => {
   it("returns health and docs", async () => {
     const health = await request(app).get("/health");
     const docs = await request(app).get("/docs/");

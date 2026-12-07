@@ -45,6 +45,12 @@ describe("Day 11 ticket query validation", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts repeated status filters for multi-status lists", () => {
+    const result = parseTicketQuery({ status: ["resolved", "closed"] });
+    expect(result.success).toBe(true);
+    expect(result.success && result.data.status).toEqual(["resolved", "closed"]);
+  });
+
   it("normalizes empty search to no search filter", () => {
     const result = parseTicketQuery({ search: "   " });
     expect(result.success).toBe(true);

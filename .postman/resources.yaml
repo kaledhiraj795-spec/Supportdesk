@@ -6,8 +6,9 @@ workspace:
 
 cloudResources:
   collections:
-    ../postman/collections/SupportDesk - Day 10 Authentication and API Security: b52bd883-f0a0-488a-b829-69021ae6423a
     ../postman/collections/SupportDesk - Day 10 Authentication and API Security Copy: 00dcfea1-044b-4bd2-9e1c-9dcea0b2f964
+    ../postman/collections/SupportDesk - Day 10 Authentication and API Security: a3d4d106-ae39-4aa0-aa9b-5ff5091567a1
+    ../postman/collections/SupportDesk_API_Tests: 29588eb5-66e1-45ee-8fb6-9ac5b4597931
 
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
