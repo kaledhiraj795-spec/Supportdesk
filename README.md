@@ -150,3 +150,86 @@ npm run build
 ```
 
 The CLI reports errors for missing required columns and malformed CSV input.
+## Docker (local development)
+
+Runs the SupportDesk web app, API and PostgreSQL locally with Docker Compose.
+This setup is for local development only. It is not a production deployment.
+
+### Prerequisites
+
+- Docker Desktop (engine running) with Docker Compose v2
+- Ports `3000` (API), `5173` (web) and `5432` (PostgreSQL) free
+
+### Configure environment
+
+The compose file is `infra/docker-compose.yml`. Compose reads variables from `infra/.env`, which is gitignored.
+
+```bash
+cd infra
+cp .env.example .env
+```
+
+Edit `infra/.env` and replace every placeholder:
+
+- `POSTGRES_PASSWORD`: a local password of your choice.
+- `JWT_SECRET`: a random string of 32+ characters. Do not start it with `replace`, `placeholder` or `change-me`, because the API rejects those.
+- `GEMINI_API_KEY`: optional. Leave empty to run without AI features.
+
+Never commit `infra/.env` or put real secrets in an image.
+
+### Build and start
+
+```bash
+cd infra
+docker compose up -d --build
+docker compose ps
+```
+
+- Web: http://localhost:5173
+- API health: http://localhost:3000/health
+- API docs: http://localhost:3000/docs
+
+PostgreSQL starts first. The API starts after PostgreSQL is healthy, and the web container starts after the API is healthy.
+
+### Database migrations
+
+The compose setup does not run migrations automatically. For a new empty database, run once:
+
+```bash
+docker compose run --rm api npx prisma migrate deploy --config prisma7.config.ts
+```
+
+### Logs
+
+```bash
+docker compose logs -f api
+docker compose logs -f web
+docker compose logs -f postgres
+```
+
+### Stop
+
+```bash
+docker compose stop      # stop containers, keep data
+docker compose down      # remove containers, keep data
+```
+
+Do not use `docker compose down -v` unless you want to delete the PostgreSQL data volume (`supportdesk-postgres-data`).
+
+### Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| `JWT_SECRET must be set` when starting | `infra/.env` is missing or has no `JWT_SECRET`. |
+| API container exits right after start | Run `docker compose logs api`. A line starting with `Invalid environment configuration` names the bad variable. |
+| `port is already allocated` | Another process uses 3000, 5173 or 5432. Stop it or change the host port in `infra/docker-compose.yml`. |
+| Login fails with a database error | `POSTGRES_PASSWORD` in `infra/.env` must match the password the data volume was first created with. |
+| Tables do not exist | Run the migration command above. |
+| Web page loads but API calls fail | `VITE_API_BASE_URL` is set at build time. Rebuild with `docker compose up -d --build web` after changing it. |
+
+### Known gaps
+
+- The web container runs nginx as root (the API runs as the non-root `node` user).
+- The API `/health` endpoint does not check the database.
+- The API image includes dev dependencies because `npm start` uses `tsx`.
+- No Docker build step exists in the GitHub Actions workflow yet.
