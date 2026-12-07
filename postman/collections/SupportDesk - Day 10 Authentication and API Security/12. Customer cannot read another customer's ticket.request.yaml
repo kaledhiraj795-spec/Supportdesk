@@ -3,12 +3,8 @@ url: "{{baseUrl}}/tickets/{{otherTicketId}}"
 method: GET
 headers:
   Authorization: Bearer {{customerToken}}
-auth:
-  type: bearer
-  credentials:
-    token: "{{customerToken}}"
 scripts:
-  - type: prerequest
+  - type: beforeRequest
     code: |-
       const decodePayload = (token) => {
         try {
@@ -66,10 +62,10 @@ scripts:
         const payload = JSON.parse(atob(payloadPart + '='.repeat((4 - payloadPart.length % 4) % 4)));
         pm.expect(payload.role).to.eql('customer');
       });
-      pm.test('ownership check uses generated other-customer ticket ID', () => {
+      pm.test('ownership check uses the generated second-customer ticket ID', () => {
         pm.expect(pm.environment.get('otherTicketId')).to.be.a('string').and.not.empty;
         pm.expect(pm.environment.get('otherTicketId')).not.to.eql(pm.environment.get('customerTicketId'));
       });
       pm.test('another customer ticket is hidden', () => pm.response.to.have.status(404));
     language: text/javascript
-order: 12000
+order: 15000

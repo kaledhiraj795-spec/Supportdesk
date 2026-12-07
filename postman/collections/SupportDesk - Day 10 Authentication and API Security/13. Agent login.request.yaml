@@ -17,7 +17,7 @@ scripts:
       if (pm.response.code === 200) {
         const result = pm.response.json().data;
         pm.environment.set('agentToken', result.token);
-        pm.test('sample account has agent role', () => pm.expect(result.user.role).to.eql('agent'));
+        pm.test('authenticated sample account has agent role', () => pm.expect(result.user.role).to.eql('agent'));
       }
     language: text/javascript
-order: 13000
+order: 16000

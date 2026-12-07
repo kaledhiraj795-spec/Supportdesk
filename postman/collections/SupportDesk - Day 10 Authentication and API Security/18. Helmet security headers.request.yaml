@@ -10,4 +10,4 @@ scripts:
         pm.expect(pm.response.headers.get('Content-Security-Policy')).to.be.a('string');
       });
     language: text/javascript
-order: 18000
+order: 21000
