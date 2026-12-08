@@ -7,7 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { ticketStatuses, ticketStatusLabels } from "../features/tickets/components/StatusBadge";
 import { useCreateTicket } from "../features/tickets/hooks/useTicket";
-import type { CreateTicketInput, TicketPriority } from "../features/tickets/api/tickets-api";
+import type { CreateTicketInput, Ticket, TicketPriority } from "../features/tickets/api/tickets-api";
 import { getSession } from "../lib/auth";
 
 const priorities: TicketPriority[] = ["P1", "P2", "P3", "P4"];
@@ -32,7 +32,7 @@ export function CreateTicketPage() {
 
   const submit = (values: CreateTicketInput) => {
     createTicketMutation.mutate(values, {
-      onSuccess: (ticket) => navigate(`/tickets/${ticket.id}`)
+      onSuccess: (ticket: Ticket) => navigate(`/tickets/${ticket.id}`)
     });
   };
 
