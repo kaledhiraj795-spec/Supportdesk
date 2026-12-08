@@ -29,4 +29,4 @@ scripts:
   - type: afterResponse
     code: pm.test('excessive login attempts are rate limited', () => pm.response.to.have.status(429));
     language: text/javascript
-order: 19000
+order: 22000

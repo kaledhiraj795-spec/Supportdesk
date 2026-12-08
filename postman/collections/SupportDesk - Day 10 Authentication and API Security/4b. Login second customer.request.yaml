@@ -21,4 +21,4 @@ scripts:
         pm.test('second login has customer role', () => pm.expect(result.user.role).to.eql('customer'));
       }
     language: text/javascript
-order: 4200
+order: 6000

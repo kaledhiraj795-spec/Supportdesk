@@ -113,7 +113,7 @@ async function main(): Promise<void> {
       create: {
         id: agentId,
         name: "Sample Support Agent",
-        email: "day8.agent@supportdesk.test",
+        email: "agent@supportdesk.test",
         passwordHash: agentPasswordHash,
         role: UserRole.agent,
       },
