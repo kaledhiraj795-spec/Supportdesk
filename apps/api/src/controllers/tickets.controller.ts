@@ -12,6 +12,7 @@ import {
   updateTicketApiSchema
 } from "../validators/tickets.api.schema";
 import { parseTicketQuery } from "../validators/tickets.query";
+import { notifyTicketCreated } from "../services/n8n.service";
 import { getTicketPage } from "../services/tickets.service";
 
 export const getTickets = async (
@@ -160,6 +161,7 @@ export const createNewTicket = async (
     };
 
     const ticket = await addTicket(ticketData);
+    void notifyTicketCreated(ticket);
 
     res.status(201).json({
       data: ticket,
