@@ -1,0 +1,189 @@
+{
+    "name":  "Day25-Basic",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       0,
+                                       0
+                                   ],
+                      "id":  "d2384a26-bb2b-4203-8763-4b0b2efc6adf",
+                      "name":  "When clicking ‘Execute workflow’"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "53205b49-6cc9-4a88-b8e1-30e722712bdb",
+                                                                                     "name":  "name",
+                                                                                     "value":  "Asha",
+                                                                                     "type":  "string"
+                                                                                 },
+                                                                                 {
+                                                                                     "id":  "b072e514-40e4-46ff-a6b5-ac865bd11eb2",
+                                                                                     "name":  "marks",
+                                                                                     "value":  80,
+                                                                                     "type":  "number"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       224,
+                                       0
+                                   ],
+                      "id":  "d0c21bd4-f7ff-42f4-b6b7-c65f1bc0d209",
+                      "name":  "Edit Fields"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  4
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "37fac7d1-b8ad-4459-ac14-3b9fd1562fcf",
+                                                                                   "leftValue":  "={{ $json.marks }}",
+                                                                                   "rightValue":  50,
+                                                                                   "operator":  {
+                                                                                                    "type":  "number",
+                                                                                                    "operation":  "gte"
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.4,
+                      "position":  [
+                                       448,
+                                       0
+                                   ],
+                      "id":  "5378a543-ab8a-4731-8a25-b42fe445e557",
+                      "name":  "If"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "7a9e0f26-8551-4a3a-9ca6-a26aacd65127",
+                                                                                     "name":  "result",
+                                                                                     "value":  "pass",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       672,
+                                       -96
+                                   ],
+                      "id":  "1a0d4090-dd0e-4496-8b9d-61f1de3161a9",
+                      "name":  "Edit Fields1"
+                  },
+                  {
+                      "parameters":  {
+                                         "assignments":  {
+                                                             "assignments":  [
+                                                                                 {
+                                                                                     "id":  "6c3dc6f8-1523-4f53-8da1-b6ad7b380f2d",
+                                                                                     "name":  "result",
+                                                                                     "value":  "fail",
+                                                                                     "type":  "string"
+                                                                                 }
+                                                                             ]
+                                                         },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.set",
+                      "typeVersion":  3.5,
+                      "position":  [
+                                       672,
+                                       96
+                                   ],
+                      "id":  "2754794b-9032-4ca8-a3cd-9b645d70ef04",
+                      "name":  "Edit Fields2"
+                  }
+              ],
+    "connections":  {
+                        "When clicking ‘Execute workflow’":  {
+                                                                 "main":  [
+                                                                              [
+                                                                                  {
+                                                                                      "node":  "Edit Fields",
+                                                                                      "type":  "main",
+                                                                                      "index":  0
+                                                                                  }
+                                                                              ]
+                                                                          ]
+                                                             },
+                        "Edit Fields":  {
+                                            "main":  [
+                                                         [
+                                                             {
+                                                                 "node":  "If",
+                                                                 "type":  "main",
+                                                                 "index":  0
+                                                             }
+                                                         ]
+                                                     ]
+                                        },
+                        "If":  {
+                                   "main":  [
+                                                [
+                                                    {
+                                                        "node":  "Edit Fields1",
+                                                        "type":  "main",
+                                                        "index":  0
+                                                    }
+                                                ],
+                                                [
+                                                    {
+                                                        "node":  "Edit Fields2",
+                                                        "type":  "main",
+                                                        "index":  0
+                                                    }
+                                                ]
+                                            ]
+                               }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "b78e0259-6abc-43a0-bd72-4aab41f8383b",
+    "nodeGroups":  [
+
+                   ],
+    "id":  "GQPUbdWsk1adyi3q",
+    "tags":  [
+
+             ]
+}

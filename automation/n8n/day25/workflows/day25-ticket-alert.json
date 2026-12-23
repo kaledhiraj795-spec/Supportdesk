@@ -1,0 +1,294 @@
+{
+    "name":  "25-Ticket-alert",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "ticket-created",
+                                         "authentication":  "headerAuth",
+                                         "responseMode":  "responseNode",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "name":  "Webhook",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       224,
+                                       160
+                                   ],
+                      "id":  "0b259a33-acfc-4972-b6e4-3b9db25bb7dd",
+                      "webhookId":  "3ca24a8a-6593-4abb-84b8-5c19f9e3f39b",
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "4ucvIn7GWVUSoLgS",
+                                                                 "name":  "Header Auth account"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c1",
+                                                                                   "leftValue":  "={{ !!$json.body?.ticketId \u0026\u0026 !!String($json.body?.title ?? \u0027\u0027).trim() \u0026\u0026 [\u0027P1\u0027,\u0027P2\u0027,\u0027P3\u0027,\u0027P4\u0027].includes($json.body?.priority) }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "name":  "Valid?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       448,
+                                       160
+                                   ],
+                      "id":  "af310abe-4b04-4b13-a593-acbb39a1464b"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "id":  "c2",
+                                                                                   "leftValue":  "={{ [\u0027P1\u0027,\u0027P2\u0027].includes($json.body.priority) }}",
+                                                                                   "rightValue":  "",
+                                                                                   "operator":  {
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "name":  "Urgent?",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       672,
+                                       48
+                                   ],
+                      "id":  "dc2493a1-6170-4130-bd4d-32c4727c481a"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "http://host.docker.internal:4000/urgent",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({ ticketId: $(\u0027Webhook\u0027).item.json.body.ticketId, title: $(\u0027Webhook\u0027).item.json.body.title, priority: $(\u0027Webhook\u0027).item.json.body.priority }) }}",
+                                         "options":  {
+                                                         "timeout":  5000
+                                                     }
+                                     },
+                      "name":  "Alert Urgent",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       912,
+                                       -48
+                                   ],
+                      "id":  "6f4084fe-ebb5-4b48-83e1-f479f53357f2",
+                      "onError":  "continueErrorOutput"
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "http://host.docker.internal:4000/standard",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify({ ticketId: $(\u0027Webhook\u0027).item.json.body.ticketId, title: $(\u0027Webhook\u0027).item.json.body.title, priority: $(\u0027Webhook\u0027).item.json.body.priority }) }}",
+                                         "options":  {
+                                                         "timeout":  5000
+                                                     }
+                                     },
+                      "name":  "Alert Standard",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       912,
+                                       176
+                                   ],
+                      "id":  "006d6952-0b54-4ec5-8f3c-afb1fb7b9fd6",
+                      "onError":  "continueErrorOutput"
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "{ \"status\": \"notified\" }",
+                                         "options":  {
+                                                         "responseCode":  200
+                                                     }
+                                     },
+                      "name":  "Reply 200",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1184,
+                                       -48
+                                   ],
+                      "id":  "cd137bf2-84a4-4a51-bd27-d7e63b35e684"
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "{ \"error\": \"Notification failed\" }",
+                                         "options":  {
+                                                         "responseCode":  502
+                                                     }
+                                     },
+                      "name":  "Reply 502",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       1184,
+                                       176
+                                   ],
+                      "id":  "80853aec-f669-4519-9be0-deb08603fe85"
+                  },
+                  {
+                      "parameters":  {
+                                         "respondWith":  "json",
+                                         "responseBody":  "{ \"error\": \"Invalid ticket payload\" }",
+                                         "options":  {
+                                                         "responseCode":  400
+                                                     }
+                                     },
+                      "name":  "Reply 400",
+                      "type":  "n8n-nodes-base.respondToWebhook",
+                      "typeVersion":  1.1,
+                      "position":  [
+                                       672,
+                                       336
+                                   ],
+                      "id":  "737ffedf-11b8-4c5d-976f-812cb5bb7d51"
+                  }
+              ],
+    "connections":  {
+                        "Webhook":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Valid?",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Valid?":  {
+                                       "main":  [
+                                                    [
+                                                        {
+                                                            "node":  "Urgent?",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ],
+                                                    [
+                                                        {
+                                                            "node":  "Reply 400",
+                                                            "type":  "main",
+                                                            "index":  0
+                                                        }
+                                                    ]
+                                                ]
+                                   },
+                        "Urgent?":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Alert Urgent",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ],
+                                                     [
+                                                         {
+                                                             "node":  "Alert Standard",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    },
+                        "Alert Urgent":  {
+                                             "main":  [
+                                                          [
+                                                              {
+                                                                  "node":  "Reply 200",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ],
+                                                          [
+                                                              {
+                                                                  "node":  "Reply 502",
+                                                                  "type":  "main",
+                                                                  "index":  0
+                                                              }
+                                                          ]
+                                                      ]
+                                         },
+                        "Alert Standard":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Reply 200",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ],
+                                                            [
+                                                                {
+                                                                    "node":  "Reply 502",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate"
+                 },
+    "versionId":  "f9ed3a7d-e237-42e7-b957-15fb708d8eeb",
+    "nodeGroups":  [
+
+                   ],
+    "id":  "6MmBpntAvJ8zDF5Y",
+    "tags":  [
+
+             ]
+}
