@@ -1,0 +1,638 @@
+{
+  "name": "[SD] Daily digest",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -144,
+        0
+      ],
+      "id": "329032cc-6191-4137-a229-79a790540e10",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:3000/auth/login",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        128,
+        0
+      ],
+      "id": "538b9983-ecf2-46b7-9381-99ed6d6d11f3",
+      "name": "Login",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "GrmA9Qh9BglGi7K7",
+          "name": "Custom Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://api:3000/tickets",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "Limit",
+              "value": "20"
+            },
+            {
+              "name": "sortBy",
+              "value": "createdAt"
+            },
+            {
+              "name": "sortOrder",
+              "value": "asc"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Login').first().json.data.token }}"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.meta.page >= $response.body.meta.totalPages }}"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "id": "83d9b421-d761-4d5c-bd98-5eb52a4ee6ae",
+      "name": "GET ticket"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        784,
+        0
+      ],
+      "id": "26db3be8-a041-4532-99a7-6501e381c6e5",
+      "name": "Split Out",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2df07de1-7237-4df5-a1d3-42df1d1a6d04",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1056,
+        0
+      ],
+      "id": "4f64558c-5f3d-4cf8-9195-bdb8493255e7",
+      "name": "Filter",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "tickets",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        0
+      ],
+      "id": "239a407c-391a-4388-82c0-c8568e5109e3",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "jsCode": "const list = $input.first().json.tickets ?? [];          // tickets from Aggregate\nconst tickets = list.filter(t => t && t.id);             // drop the empty placeholder\nconst total = $('GET ticket').first().json.meta.total;   // total reported by the API\nconst uniqueIds = new Set(tickets.map(t => t.id)).size;  // count without duplicates\nif (tickets.length !== total || uniqueIds !== total) {   // missing or repeated tickets?\n  throw new Error(`Incomplete data: got ${uniqueIds} of ${total}`); // stop, no partial report\n}\nconst status = { open: 0, in_progress: 0, waiting_on_customer: 0, resolved: 0, closed: 0 }; // start at zero\nconst priority = { P1: 0, P2: 0, P3: 0, P4: 0 };         // start at zero\nlet unknownFields = 0;                                   // missing or unexpected values\nlet invalidDates = 0;                                    // unreadable createdAt\nlet oldest = null;                                       // oldest open ticket so far\nfor (const t of tickets) {                               // check each ticket\n  if (t.status in status) status[t.status]++; else unknownFields++;         // count status\n  if (t.priority in priority) priority[t.priority]++; else unknownFields++; // count priority\n  const created = Date.parse(t.createdAt);               // date to number\n  if (Number.isNaN(created)) { invalidDates++; continue; } // skip bad date\n  if (t.status === 'open' && (!oldest || created < oldest.created)) { // older open ticket?\n    oldest = { id: t.id, createdAt: t.createdAt, created };           // remember it\n  }\n}\nconst now = new Date();                                  // current time\nconst reportDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now); // IST date\nreturn [{ json: {                                        // one summary item\n  runId: `daily-${reportDate}`,                          // one ID per day\n  reportDate,\n  timestamp: now.toISOString(),\n  total,\n  ...status,\n  ...priority,\n  oldestOpenId: oldest ? oldest.id : '',                 // blank if none\n  oldestOpenCreatedAt: oldest ? oldest.createdAt : '',\n  oldestOpenAgeHours: oldest ? Math.floor((now - oldest.created) / 3600000) : '', // ms to hours\n  unknownFields,\n  invalidDates\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        304
+      ],
+      "id": "0ec24d95-f5e9-4eca-946f-84c4ff60766a",
+      "name": "Calculate KPIs"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0",
+          "mode": "list",
+          "cachedResultName": "Supportdesk Daily digest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "runId",
+              "displayName": "runId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reportDate",
+              "displayName": "reportDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "open",
+              "displayName": "open",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "in_progress",
+              "displayName": "in_progress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "waiting_on_customer",
+              "displayName": "waiting_on_customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resolved",
+              "displayName": "resolved",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "closed",
+              "displayName": "closed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "P1",
+              "displayName": "P1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "P2",
+              "displayName": "P2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "P3",
+              "displayName": "P3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "P4",
+              "displayName": "P4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "oldestOpenId",
+              "displayName": "oldestOpenId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "oldestOpenCreatedAt",
+              "displayName": "oldestOpenCreatedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "oldestOpenAgeHours",
+              "displayName": "oldestOpenAgeHours",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "unknownFields",
+              "displayName": "unknownFields",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invalidDates",
+              "displayName": "invalidDates",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1408,
+        224
+      ],
+      "id": "8ae13be7-d3c7-452d-ba68-4bd30b470277",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MSa53KjshX4wY1Dv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0",
+          "mode": "list",
+          "cachedResultName": "Supportdesk Daily digest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1786B3FKlalgHvaPQaUdGmzRJj0P80pVqeoLWrQX6nl0/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "runId",
+              "lookupValue": "={{ $json.runId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        304
+      ],
+      "id": "7e5f3abe-93fb-431d-967a-cf7558a46e90",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MSa53KjshX4wY1Dv",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "835e7d51-c677-4fcd-9d7d-a336f69e2b02",
+              "leftValue": "={{ $json.runId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        704,
+        304
+      ],
+      "id": "6445a5d0-4abb-4f2c-8345-c944501d9a8e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $('Calculate KPIs').first().json }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1088,
+        224
+      ],
+      "id": "432a0ec9-1249-4e95-b28c-9c2a58e10d34",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "test@example.com",
+        "subject": "=SupportDesk digest - {{ $('Calculate KPIs').first().json.reportDate }}",
+        "emailType": "text",
+        "message": "=Total: {{ $('Calculate KPIs').first().json.total }}\nOpen: {{ $('Calculate KPIs').first().json.open }}\nP1: {{ $('Calculate KPIs').first().json.P1 }} \nP2: {{ $('Calculate KPIs').first().json.P2 }} \nP3: {{ $('Calculate KPIs').first().json.P3 }}\nP4: {{ $('Calculate KPIs').first().json.P4 }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        224
+      ],
+      "id": "dca30842-3d56-469a-9861-5993ca46eca8",
+      "name": "Send a message",
+      "webhookId": "c33f74a4-e59a-49e9-a702-a7fdbc6ca1e6",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0pjayqNP84W6gRAN",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Login",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Login": {
+      "main": [
+        [
+          {
+            "node": "GET ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET ticket": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Calculate KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate KPIs": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "ac99fdfa-1631-4dc4-b71e-ca76bf0947f5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3a52f6f02d46fb883a1d43c6c04ea82a231210b66167fa15a27ee400e9670641"
+  },
+  "nodeGroups": [],
+  "id": "C8PRabjTrQWQYV2y",
+  "tags": []
+}

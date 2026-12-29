@@ -233,3 +233,31 @@ Do not use `docker compose down -v` unless you want to delete the PostgreSQL dat
 - The API `/health` endpoint does not check the database.
 - The API image includes dev dependencies because `npm start` uses `tsx`.
 - No Docker build step exists in the GitHub Actions workflow yet.
+
+## Day 26: [SD] 02 Daily digest
+
+Runs daily at 9 AM (Asia/Kolkata).
+
+Flow: Login > GET tickets > KPIs > duplicate check > Google Sheet > Gmail
+
+### Setup
+- Enable Google Sheets, Drive and Gmail APIs
+- Create a Google OAuth client and connect it in n8n
+- Redirect URI: `http://localhost:5678/rest/oauth2-credential/callback`
+
+### Duplicate check
+A row is added and an email sent only if today's `runId` is not in the sheet.
+
+### Tests
+| Test | Result |
+|---|---|
+| Normal run | Pass |
+| Duplicate run | Pass |
+| Login failure | Pass |
+| API failure | Pass |
+| Email failure | Pass |
+| Pagination | Pass |
+
+### Known limitations
+- A failed email is not retried
+- OAuth tokens expire after 7 days if the Google app is in Testing
